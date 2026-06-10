@@ -1,0 +1,46 @@
+// ==========================================
+// 📄 File: data/local/entity/GuidanceEntities.kt
+// ==========================================
+package com.guidance.app.data.local.entity
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "cases")
+data class CaseEntity(
+    @PrimaryKey val caseId: String,          // رقم تعريفي فريد (UUID)
+    val studentName: String,     // اسم الطالب/ة
+    val age: Int,
+    val gender: String,
+    val classification: String,  // فردي (Individual) أو جماعي (Group)
+    val riskLevel: String,       // منخفض (Low)، متوسط (Medium)، مرتفع (High)
+    val initialAssesment: String,// التقييم الأولي للحالة
+    val createdAt: Long,         // تاريخ فتح الملف
+    val isSynced: Boolean = false
+)
+
+@Entity(
+    tableName = "case_study_forms",
+    foreignKeys = [
+        ForeignKey(
+            entity = CaseEntity::class,
+            parentColumns = ["caseId"],
+            childColumns = ["caseId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index(value = ["caseId"])]
+)
+data class CaseStudyFormEntity(
+    @PrimaryKey val formId: String,
+    val caseId: String,
+    val familyBackground: String,     // البيئة الأسرية والاجتماعية
+    val academicHistory: String,      // التاريخ الدراسي والصعوبات التعليمية
+    val psychologicalSymptoms: String, // الأعراض النفسية المرصودة (ومستوى خطورة CBT)
+    val traumaticExperiences: String,  // الخبرات الصادمة (خاص ببيئة غزة)
+    val healthHistory: String,        // التاريخ الصحي والجسدي
+    val counselorObservations: String, // فنيات الـ CBT وميثاق الجلسات وتوجيه الأهل
+    val exportDate: Long
+)

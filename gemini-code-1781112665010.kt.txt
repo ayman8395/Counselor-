@@ -1,0 +1,153 @@
+// ==========================================
+// 📄 File: ui/screens/AdvancedCbtAndFormLinkerScreen.kt
+// ==========================================
+package com.guidance.app.ui.screens
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.guidance.app.data.repository.CbtDiagnosticEngine
+import com.guidance.app.data.repository.CbtTreatmentPlan
+import com.guidance.app.ui.viewmodel.CaseStudyViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AdvancedCbtAndFormLinkerScreen(
+    caseId: String,
+    viewModel: CaseStudyViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val engine = remember { CbtDiagnosticEngine() }
+    val questions = remember { engine.getDiagnosticQuestions() }
+    val answers = remember { mutableStateMapOf<String, Boolean>() }
+    var generatedPlan by remember { mutableStateOf<CbtTreatmentPlan?>(null) }
+    
+    var familyBackground by remember { mutableStateOf("") }
+    var academicHistory by remember { mutableStateOf("") }
+    var traumaticExperiences by remember { mutableStateOf("") }
+
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(scrollState),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            text = "📝 إعداد وتكامل ملف دراسة الحالة والـ CBT",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        OutlinedTextField(
+            value = familyBackground,
+            onValueChange = { familyBackground = it },
+            label = { Text("البيئة الأسرية والاجتماعية للطالب") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        OutlinedTextField(
+            value = academicHistory,
+            onValueChange = { academicHistory = it },
+            label = { Text("التاريخ الدراسي والصعوبات التعليمية الحالية") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        OutlinedTextField(
+            value = traumaticExperiences,
+            onValueChange = { traumaticExperiences = it },
+            label = { Text("الخبرات الصادمة والمؤثرات البيئية (ميدان غزة)") },
+            modifier = Modifier.fillMaxWidth(),
+            maxLines = 3
+        )
+
+        Divider(thickness = 1.dp, color = Color.LightGray)
+
+        Text(text = "🩺 التشخيص السلوكي السريع لحالات الطوارئ:", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+
+        questions.forEach { question ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(text = question.questionText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("نعم")
+                        RadioButton(selected = answers[question.id] == true, onClick = { answers[question.id] = true })
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text("لا")
+                        RadioButton(selected = answers[question.id] == false, onClick = { answers[question.id] = false })
+                    }
+                }
+            }
+        }
+
+        Button(
+            onClick = { generatedPlan = engine.generateTreatmentPlan(answers) },
+            modifier = Modifier.fillMaxWidth().height(45.dp)
+        ) {
+            Text("تحليل الأعراض وتوليد خطة الـ CBT المخصصة 📊")
+        }
+
+        generatedPlan?.let { plan ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = plan.title, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32), fontSize = 16.sp)
+                    Text(text = "مستوى شدة الأعراض المكتشفة: ${plan.severityLevel}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    
+                    Divider(color = Color(0xFFA5D6A7))
+                    
+                    Text(text = "🎯 الفنيّات العلاجية المقترحة:", fontWeight = FontWeight.Bold)
+                    plan.coreTechniques.forEach { Text("• $it", fontSize = 13.sp) }
+
+                    Text(text = "📅 ميثاق ومسار الجلسات:", fontWeight = FontWeight.Bold)
+                    plan.clinicalSteps.forEach { Text(it, fontSize = 13.sp) }
+                }
+            }
+
+            Button(
+                onClick = {
+                    viewModel.saveCbtPlanToCaseStudy(
+                        caseId = caseId,
+                        familyBackground = familyBackground,
+                        academicHistory = academicHistory,
+                        traumaticExperiences = traumaticExperiences,
+                        cbtPlan = plan,
+                        onSuccess = {
+                            Toast.makeText(context, "تم دمج وحفظ دراسة الحالة مشفرة بنجاح 🔒", Toast.LENGTH_LONG).show()
+                        }
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text("تأمين وحفظ الملف كاملاً في قاعدة البيانات المحلية", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}

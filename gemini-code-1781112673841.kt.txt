@@ -1,0 +1,5 @@
+setContent {
+    MaterialTheme {
+        AdvancedCbtAndFormLinkerScreen(caseId = "TEST_STUDENT_001")
+    }
+}

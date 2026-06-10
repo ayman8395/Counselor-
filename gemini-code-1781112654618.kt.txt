@@ -1,0 +1,79 @@
+// ==========================================
+// 📄 File: data/repository/CbtDiagnosticEngine.kt
+// ==========================================
+package com.guidance.app.data.repository
+
+data class DiagnosticQuestion(val id: String, val questionText: String, val category: String)
+
+data class CbtTreatmentPlan(
+    val title: String,
+    val severityLevel: String,
+    val coreTechniques: List<String>,
+    val clinicalSteps: List<String>,
+    val recommendationsForFamily: String
+)
+
+class CbtDiagnosticEngine {
+
+    fun getDiagnosticQuestions(): List<DiagnosticQuestion> {
+        return listOf(
+            // أ. قسم الصدمة والقلق الحاد (Trauma)
+            DiagnosticQuestion("Q_TR_1", "هل يعاني الطفل من فزع ليلي متكرر أو كوابيس مرتبطة بأصوات الانفجارات؟", "TRAUMA"),
+            DiagnosticQuestion("Q_TR_2", "هل يظهر الطفل سلوكاً ارتدادياً مفاجئاً (مثل التبول اللاإرادي أو التأتأة)؟", "TRAUMA"),
+            DiagnosticQuestion("Q_TR_3", "هل هناك التصاق شديد وغير طبيعي بالوالدين أو خوف قاهري من البقاء وحيداً؟", "TRAUMA"),
+            DiagnosticQuestion("Q_TR_4", "هل يتجنب الطفل بشكل حاد الأماكن أو الأحاديث التي تذكره بالحدث الصادم؟", "TRAUMA"),
+
+            // ب. قسم السلوك العدواني (Aggression)
+            DiagnosticQuestion("Q_AG_1", "هل يمارس الطفل العنف الجسدي أو اللفظي المعتمد تجاه زملائه في الصف؟", "AGGRESSION"),
+            DiagnosticQuestion("Q_AG_2", "هل يقوم الطفل بتخريب متعمد لأثاث المدرسة أو ممتلكات الآخرين عند الغضب؟", "AGGRESSION"),
+            DiagnosticQuestion("Q_AG_3", "هل يظهر الطفل nوبات غضب عارمة يصعب السيطرة عليها وتستمر لفترات طويلة؟", "AGGRESSION"),
+
+            // ج. قسم الانسحاب الاجتماعي والاكتئاب (Withdrawal)
+            DiagnosticQuestion("Q_AN_1", "هل يميل الطفل إلى العزلة التامة ويرفض اللعب أو التفاعل مع أقرانه في الاستراحة؟", "WITHDRAWAL"),
+            DiagnosticQuestion("Q_AN_2", "هل يظهر على الطفل حزن دائم، أو بكاء بدون أسباب ظاهرة، أو فقدان للشغف؟", "WITHDRAWAL")
+        )
+    }
+
+    fun generateTreatmentPlan(answers: Map<String, Boolean>): CbtTreatmentPlan {
+        val traumaYes = answers.filter { it.key.startsWith("Q_TR") && it.value }.size
+        val aggressionYes = answers.filter { it.key.startsWith("Q_AG") && it.value }.size
+        val withdrawalYes = answers.filter { it.key.startsWith("Q_AN") && it.value }.size
+
+        val maxSymptoms = mapOf("TRAUMA" to traumaYes, "AGGRESSION" to aggressionYes, "WITHDRAWAL" to withdrawalYes).maxByOrNull { it.value }
+        val severity = if ((maxSymptoms?.value ?: 0) >= 2) "درجة مرتفعة (تتطلب خطة علاجية مكثفة فورية)" else "درجة منخفضة إلى متوسطة"
+
+        return when (maxSymptoms?.key) {
+            "TRAUMA" -> CbtTreatmentPlan(
+                title = "خطة التدخل النفسي للاستجابة للصدمات والقلق الحاد",
+                severityLevel = severity,
+                coreTechniques = listOf("التفريغ الانفعالي بالرسم واللعب", "الاسترخاء والتنفس التدريجي", "إعادة البناء المعرفي للأفكار المقلقة"),
+                clinicalSteps = listOf(
+                    "الجلسة 1-2: بناء الأمان النفسي عبر اللعب الإسقاطي لتفريغ الكبت الخفي.",
+                    "الجلسة 3-4: تدريب الطفل على مهارة 'تنفس بالون البطن' للسيطرة على نوبات الهلع الناتجة عن الأصوات المفاجئة.",
+                    "الجلسة 5-6: تحديد الأفكار الكارثية المشوهة واستبدالها برؤية واقعية مطمئنة."
+                ),
+                recommendationsForFamily = "تجنب مناقشة تفاصيل الأحداث القاسية أمام الطفل، توفير بيئة روتينية مستقرة داخل الخيمة/المنزل، واحتضان الطفل عند الفزع لمنحه الأمان الجسدي."
+            )
+            "AGGRESSION" -> CbtTreatmentPlan(
+                title = "خطة تعديل السلوك للأعراض العدوانية واضطراب المسلك",
+                severityLevel = severity,
+                coreTechniques = listOf("العقد السلوكي (Behavioral Contracting)", "التنفيس السليم للغضب", "تكلفة الاستجابة"),
+                clinicalSteps = listOf(
+                    "الجلسة 1-2: صياغة 'اتفاقية السلوك الذكي' مع الطالب وتوقيعها وتحديد مكافآت واضحة للهدوء.",
+                    "الجلسة 3-4: استخدام أسلوب تفريغ الطاقة الحركية (مثل ضغط الكرات الإسفنجية عند الغضب)."
+                ),
+                recommendationsForFamily = "تطبيق نظام الثواب والعقاب التربوي الثابت دون استخدام أي عنف جسدي، وتكليف الطفل بمسؤوليات منزلية تعزز ثقته بنفسه."
+            )
+            else -> CbtTreatmentPlan(
+                title = "خطة التنشيط السلوكي والدعم النفسي للانسحاب الاجتماعي",
+                severityLevel = severity,
+                coreTechniques = listOf("التنشيط السلوكي (Behavioral Activation)", "التدريب على المهارات الاجتماعية", "اللعب الجماعي الموجه"),
+                clinicalSteps = listOf(
+                    "الجلسة 1-2: كسر حاجز الجليد عبر جلسات حوارية فردية والتركيز على نقاط القوة لدى الطفل.",
+                    "الجلسة 3-4: دمج الطالب تدريجياً في مجموعات التوجيه الجمعي الصغيرة وتكليفه بدور بسيط كالتوزيع."
+                ),
+                recommendationsForFamily = "إعطاء الطفل الفرصة للتعبير عن رأيه بحرية، إشراكه في جلسات العائلة، وتفادي نقده أو لومه على هدوئه."
+            )
+        }
+    }
+}

@@ -1,0 +1,59 @@
+// ==========================================
+// 📄 File: ui/viewmodel/CaseStudyViewModel.kt
+// ==========================================
+package com.guidance.app.ui.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.guidance.app.data.local.AppDatabase
+import com.guidance.app.data.local.entity.CaseEntity
+import com.guidance.app.data.local.entity.CaseStudyFormEntity
+import com.guidance.app.data.repository.CbtTreatmentPlan
+import com.guidance.app.di.DatabaseModule
+import kotlinx.coroutines.launch
+
+class CaseStudyViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val db = DatabaseModule.provideEncryptedDatabase(application)
+    private val guidanceDao = db.caseDao() // باستخدام الـ Dao المشترك المدمج
+
+    fun saveCbtPlanToCaseStudy(
+        caseId: String,
+        familyBackground: String,
+        academicHistory: String,
+        traumaticExperiences: String,
+        cbtPlan: CbtTreatmentPlan,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            val psychologicalSymptomsText = "العنوان: ${cbtPlan.title}\nمستوى الخطورة: ${cbtPlan.severityLevel}"
+            
+            val counselorObservationsText = """
+                [فنيّات CBT المقترحة]:
+                ${cbtPlan.coreTechniques.joinToString("\n")}
+                
+                [ميثاق الجلسات الميدانية]:
+                ${cbtPlan.clinicalSteps.joinToString("\n")}
+                
+                [توجيهات الأهل والأسرة]:
+                ${cbtPlan.recommendationsForFamily}
+            """.trimIndent()
+
+            val caseStudyForm = CaseStudyFormEntity(
+                formId = "FORM_$caseId",
+                caseId = caseId,
+                familyBackground = familyBackground,
+                academicHistory = academicHistory,
+                psychologicalSymptoms = psychologicalSymptomsText,
+                traumaticExperiences = traumaticExperiences,
+                healthHistory = "سجل طبي روتيني",
+                counselorObservations = counselorObservationsText,
+                exportDate = System.currentTimeMillis()
+            )
+
+            guidanceDao.insertOrUpdateCaseStudy(caseStudyForm)
+            onSuccess()
+        }
+    }
+}

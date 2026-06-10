@@ -1,0 +1,27 @@
+// ==========================================
+// 📄 File: data/local/dao/GuidanceDaos.kt
+// ==========================================
+package com.guidance.app.data.local.dao
+
+import androidx.room.*
+import com.guidance.app.data.local.entity.CaseEntity
+import com.guidance.app.data.local.entity.CaseStudyFormEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface GuidanceDao {
+
+    // إدارة الحالات الأساسية
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertOrUpdateCase(caseEntity: CaseEntity)
+
+    @Query("SELECT * FROM cases ORDER BY createdAt DESC")
+    fun getAllCases(): Flow<List<CaseEntity>>
+
+    // إدارة دراسات الحالة والـ CBT المدمجة
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertOrUpdateCaseStudy(form: CaseStudyFormEntity)
+
+    @Query("SELECT * FROM case_study_forms WHERE caseId = :caseId LIMIT 1")
+    fun getCaseStudyByCaseId(caseId: String): Flow<CaseStudyFormEntity?>
+}
